@@ -318,6 +318,37 @@ async function fetchJsonStream(url, onProgress) {
   }
 }
 
+/* 分册加载：一本书按 ~64KB 切成几册，点开只下第一册 */
+const partCache = new Map();
+async function loadPart(bookId, part) {
+  const key = bookId + '#' + part;
+  if (partCache.has(key)) return partCache.get(key);
+  const r = await fetch(`data/books/${bookId}/part-${part}.json`);
+  if (!r.ok) throw new Error('分册加载失败 ' + r.status);
+  const arr = await r.json();
+  partCache.set(key, arr);
+  if (partCache.size > 24) {
+    const first = partCache.keys().next().value;
+    if (first !== key) partCache.delete(first);
+  }
+  return arr;
+}
+
+/* 把索引变成一本「按需加载」的书：章节文字没到手上时 p 是 undefined */
+function makeLazyBook(idx) {
+  const chapters = idx.chapters.map((c) => ({ t: c.t, len: c.len, part: c.part, k: c.k }));
+  return {
+    ...idx,
+    chapters,
+    loadChapter: async (i) => {
+      const c = idx.chapters[i];
+      if (!c) return { t: '', p: [] };
+      const arr = await loadPart(idx.id, c.part);
+      return arr[c.k] || { t: c.t, p: [] };
+    },
+  };
+}
+
 async function openBook(meta) {
   if (loadingBook && Date.now() - busyAt < BUSY_TIMEOUT) return;
   loadingBook = true;
@@ -334,21 +365,40 @@ async function openBook(meta) {
     } else if (meta._full) {
       book = meta._full;
     } else {
-      // 加载过的书存一份在本地，第二次打开不再走网络
+      // 1) 先看本地缓存（索引很小，第二次打开秒开）
       const cached = await db.getBook(meta.id).catch(() => null);
       if (cached && Array.isArray(cached.chapters) && cached.chapters.length) {
-        setOpening(100, '从本地读取…');
-        book = cached;
-        meta._full = book;
-      } else {
-        book = await fetchJsonStream('data/books/' + meta.id + '.json', (pct, got) => {
-          if (pct >= 0) setOpening(pct, `正在加载正文 ${pct}%`);
-          else setOpening(-1, `正在加载正文 ${Math.round(got / 1024)} KB`);
-        });
-        book.kind = book.kind || meta.kind;
-        meta._full = book;
-        db.putBook(book).catch(() => {});        // 存本地，下次秒开
+        if (Array.isArray(cached.chapters[0].p)) {
+          setOpening(100, '从本地读取…');
+          book = cached;                       // 旧版缓存的整本书
+        } else {
+          setOpening(100, '从本地读取…');
+          book = makeLazyBook(cached);
+        }
       }
+
+      // 2) 没有缓存：只取章节索引（几 KB），不整本下载
+      if (!book) {
+        let idx = null;
+        try {
+          idx = await fetchJsonStream(`data/books/${meta.id}/index.json`, (pct) => {
+            if (pct >= 0) setOpening(pct, `正在打开 ${pct}%`);
+          });
+          db.putBook(idx).catch(() => {});
+        } catch { /* 老部署没有分册，下面退回整本 */ }
+
+        if (idx && Array.isArray(idx.chapters)) {
+          book = makeLazyBook(idx);
+        } else {
+          book = await fetchJsonStream(`data/books/${meta.id}.json`, (pct, got) => {
+            if (pct >= 0) setOpening(pct, `正在加载正文 ${pct}%`);
+            else setOpening(-1, `正在加载正文 ${Math.round(got / 1024)} KB`);
+          });
+          book.kind = book.kind || meta.kind;
+          db.putBook(book).catch(() => {});
+        }
+      }
+      meta._full = book;
     }
 
     if (!book || !Array.isArray(book.chapters)) throw new Error('这本书的正文结构不对');

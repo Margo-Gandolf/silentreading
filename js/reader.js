@@ -36,6 +36,7 @@ export class Reader {
     this.chrome = false;
     this._saveTimer = null;
     this._saveLock = false;
+    this._renderToken = 0;
 
     this._bind();
     this.applySettings(this.settings, false);
@@ -96,7 +97,7 @@ export class Reader {
     const ratio = saved ? Math.min(Math.max(saved.ratio || 0, 0), 1) : 0;
 
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    this._renderChapter(this.ci);
+    await this._renderChapter(this.ci);
     this._layout();
     this.page = Math.min(this.pages - 1, Math.round(ratio * (this.pages - 1)));
     this._applyPage(false);
@@ -121,7 +122,12 @@ export class Reader {
   /* ---------------- 内部 ---------------- */
   _prepare() {
     const b = this.book;
-    const lens = b.chapters.map((c) => c.p.join('').length + c.t.length);
+    // 分册书的章节只有长度（len），没有正文；按需加载的章节 p 是 undefined
+    const lens = b.chapters.map((c) => {
+      if (typeof c.len === 'number') return c.len;
+      const body = Array.isArray(c.p) ? c.p.join('').length : 0;
+      return body + (c.t || '').length;
+    });
     const pre = [0];
     for (let i = 0; i < lens.length; i++) pre.push(pre[i] + lens[i]);
     this.lens = lens;
@@ -130,8 +136,24 @@ export class Reader {
     this._saveTimer = null;
   }
 
-  _renderChapter(ci) {
+  async _renderChapter(ci) {
     const ch = this.book.chapters[ci];
+    const token = ++this._renderToken;
+
+    // 正文还没到手：按需取一次（分册书就是在这里加载的）
+    if (!Array.isArray(ch.p) && typeof this.book.loadChapter === 'function') {
+      let full = null;
+      try {
+        full = await this.book.loadChapter(ci);
+      } catch (e) {
+        this.toast('第 ' + (ci + 1) + ' 章加载失败');
+      }
+      if (token !== this._renderToken) return;   // 期间用户又翻走了
+      ch.p = (full && full.p) || [];
+      if (full && full.t && !ch.t) ch.t = full.t;
+    }
+    const paras = Array.isArray(ch.p) ? ch.p : [];
+
     const wrap = document.createElement('div');
     wrap.className = 'rd-chapter' + (this.book.kind === '诗集' ? ' verse' : '');
 
@@ -139,7 +161,7 @@ export class Reader {
     h.textContent = ch.t;
     wrap.appendChild(h);
 
-    for (const p of ch.p) {
+    for (const p of paras) {
       const el = document.createElement('p');
       el.textContent = p;
       wrap.appendChild(el);
@@ -257,9 +279,12 @@ export class Reader {
     }
   }
 
-  _goChapter(ci, ratio) {
+  async _goChapter(ci, ratio) {
     this.ci = ci;
-    this._renderChapter(ci);
+    const needFetch = !Array.isArray(this.book.chapters[ci].p);
+    if (needFetch) this.loading.classList.remove('gone');
+    await this._renderChapter(ci);
+    this.loading.classList.add('gone');
     this._layout();
     this.page = Math.min(this.pages - 1, Math.round(ratio * (this.pages - 1)));
     this._applyPage(false);
