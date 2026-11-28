@@ -454,7 +454,7 @@ export class Reader {
       ratio,
       t: ch.t,
       pct: Math.round(this._globalRatio() * 100),
-      text: ratio <= 0.02 ? '' : (ch.p[0] || '').slice(0, 40),
+      text: ratio <= 0.02 ? '' : (Array.isArray(ch.p) && ch.p[0] ? ch.p[0] : '').slice(0, 40),
     });
     btn.classList.add('on');
     this.toast('已加书签');
