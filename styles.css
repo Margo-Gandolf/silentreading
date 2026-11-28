@@ -757,3 +757,48 @@ button { background: none; border: 0; cursor: pointer; }
   user-select: none;
 }
 .errbar.on { display: block; }
+
+/* ---------- 打开进度（点下去立刻有反应） ---------- */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 32px;
+  background: var(--rd-bg, #f6f2e9);
+  color: var(--rd-fg, #241f1a);
+}
+.opening.on { display: flex; }
+.opening .op-t {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.opening .op-bar {
+  width: 168px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, .22);
+  overflow: hidden;
+}
+.opening .op-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent, #8a6d3b);
+  transition: width .25s ease;
+}
+.opening .op-s {
+  font-size: 12px;
+  letter-spacing: .04em;
+  opacity: .62;
+  font-variant-numeric: tabular-nums;
+}

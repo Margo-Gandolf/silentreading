@@ -263,13 +263,68 @@ function renderShelf() {
 let loadingBook = false;
 let busyAt = 0;
 let activeView = null;          // 当前打开的阅读器（文本 / 漫画），顶栏按钮统一分发到这里
-const BUSY_TIMEOUT = 12000;     // 上一次打开如果卡死，不能把后续点击永久锁在门外
+const BUSY_TIMEOUT = 60000;     // 上一次打开如果卡死，不能把后续点击永久锁在门外
+
+/* ---------------- 打开进度 ---------------- */
+/* 大书的 JSON 有几 MB，手机上可能要几十秒。这段时间必须让用户看见东西，
+   否则「点了没反应」和「程序坏了」在他眼里是一回事。 */
+function showOpening(title) {
+  $('#op-title').textContent = title || '';
+  $('#op-bar').style.width = '0%';
+  $('#op-sub').textContent = '正在加载正文…';
+  $('#opening').classList.add('on');
+}
+function setOpening(pct, text) {
+  if (typeof pct === 'number' && pct >= 0) {
+    $('#op-bar').style.width = Math.max(2, Math.min(100, pct)) + '%';
+  }
+  if (text) $('#op-sub').textContent = text;
+}
+function hideOpening() { $('#opening').classList.remove('on'); }
+
+/* 流式读取，边下边报进度；45 秒还没完就放弃，别让用户干等 */
+async function fetchJsonStream(url, onProgress) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45000);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    if (!r.ok) throw new Error('正文加载失败 ' + r.status);
+
+    if (!r.body || typeof r.body.getReader !== 'function') return await r.json();
+
+    const total = Number(r.headers.get('content-length')) || 0;
+    const reader = r.body.getReader();
+    const chunks = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.length;
+      if (onProgress) {
+        // gzip 时 content-length 是压缩后的长度，算出来会超过 100，所以只报到 99
+        onProgress(total ? Math.min(99, Math.round((got / total) * 100)) : -1, got);
+      }
+    }
+    const buf = new Uint8Array(got);
+    let off = 0;
+    for (const c of chunks) { buf.set(c, off); off += c.length; }
+    return JSON.parse(new TextDecoder().decode(buf));
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('加载超时，网络太慢了');
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function openBook(meta) {
   if (loadingBook && Date.now() - busyAt < BUSY_TIMEOUT) return;
   loadingBook = true;
   busyAt = Date.now();
   state.busy = true;
+  showOpening(meta.title || '');
+  const slowTimer = setTimeout(() => setOpening(-1, '网络较慢，仍在继续加载…'), 8000);
 
   try {
     let book = null;
@@ -279,22 +334,38 @@ async function openBook(meta) {
     } else if (meta._full) {
       book = meta._full;
     } else {
-      const r = await fetch('data/books/' + meta.id + '.json');
-      if (!r.ok) throw new Error('正文加载失败 ' + r.status);
-      book = await r.json();
-      book.kind = book.kind || meta.kind;
-      meta._full = book;
+      // 加载过的书存一份在本地，第二次打开不再走网络
+      const cached = await db.getBook(meta.id).catch(() => null);
+      if (cached && Array.isArray(cached.chapters) && cached.chapters.length) {
+        setOpening(100, '从本地读取…');
+        book = cached;
+        meta._full = book;
+      } else {
+        book = await fetchJsonStream('data/books/' + meta.id + '.json', (pct, got) => {
+          if (pct >= 0) setOpening(pct, `正在加载正文 ${pct}%`);
+          else setOpening(-1, `正在加载正文 ${Math.round(got / 1024)} KB`);
+        });
+        book.kind = book.kind || meta.kind;
+        meta._full = book;
+        db.putBook(book).catch(() => {});        // 存本地，下次秒开
+      }
     }
+
     if (!book || !Array.isArray(book.chapters)) throw new Error('这本书的正文结构不对');
 
     activeView = book.type === 'img' ? comic : reader;
     if (book.type === 'img') book.pages = book.pages || meta.pages || 0;
     $('#rd-toc').textContent = book.type === 'img' ? '页码' : '目录';
+
+    setOpening(100, '正在排版…');
+    hideOpening();
     await activeView.open(book);
   } catch (e) {
     console.error('打开失败', e);
     toast('打开失败：' + (e.message || e));
   } finally {
+    clearTimeout(slowTimer);
+    hideOpening();
     loadingBook = false;
     state.busy = false;
   }
@@ -932,13 +1003,18 @@ function installTip() {
 
 async function warmCache(books) {
   if (!navigator.onLine) return;
-  // 只预热短书（诗集/经典），长篇小说按需缓存，别一上来吃流量
+  // 启动时先别抢带宽：延后 12 秒再预热，用户已经在读了就彻底放弃
+  await new Promise((r) => setTimeout(r, 12000));
   for (const b of books) {
+    if (activeView || loadingBook) return;
+    // 只预热短书（诗集/经典），长篇小说第一次打开时再加载
     if ((b.chars || 0) > 300000) continue;
+    if (await db.getBook(b.id).catch(() => null)) continue;   // 已经有本地副本
     try {
-      const r = await fetch('data/books/' + b.id + '.json');
-      if (r.ok) await r.json();
-    } catch { /* 离线就算了 */ }
+      const book = await fetchJsonStream('data/books/' + b.id + '.json', null);
+      await db.putBook(book).catch(() => {});
+    } catch { /* 离线或超时就跳过 */ }
+    await new Promise((r) => setTimeout(r, 900));
   }
 }
 
