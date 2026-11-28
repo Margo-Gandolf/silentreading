@@ -732,3 +732,28 @@ button { background: none; border: 0; cursor: pointer; }
 .cover.pic::after {
   background: linear-gradient(to top, rgba(0, 0, 0, .62) 0, rgba(0, 0, 0, .10) 26%, transparent 42%);
 }
+
+/* ---------- 故障可见化 ---------- */
+/* iOS 上双击缩放会带来 300ms 点击延迟，关掉它，点击更跟手 */
+.book { touch-action: manipulation; }
+
+.errbar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(430px, calc(100% - 16px));
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  z-index: 9999;
+  display: none;
+  background: #b3261e;
+  color: #fff;
+  font-size: 12.5px;
+  line-height: 1.55;
+  padding: 10px 12px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+  word-break: break-word;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.errbar.on { display: block; }

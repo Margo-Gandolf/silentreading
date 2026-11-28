@@ -42,6 +42,36 @@ function closeSheets() {
   $$('.sheet').forEach((s) => s.classList.remove('on'));
 }
 
+/* 构建标记：界面上要能看见，否则永远不知道手机上跑的是哪一版 */
+const BUILD = 'b5';
+
+/* 没被接住的错误 → 屏幕上一条可见的红条。
+   "点了没反应"这种故障最容易误判，让它自己说出原因。 */
+function showFatal(msg) {
+  console.error('[墨读]', msg);
+  let bar = document.getElementById('errbar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'errbar';
+    document.body.appendChild(bar);
+  }
+  bar.textContent = '出错了：' + msg + '（点一下关闭）';
+  bar.classList.add('on');
+  if (!bar._bound) {
+    bar._bound = true;
+    bar.addEventListener('click', () => bar.classList.remove('on'));
+  }
+}
+
+window.addEventListener('error', (e) => {
+  const where = e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '';
+  showFatal((e.message || '脚本错误') + where);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  showFatal(String((r && (r.message || r)) || '未知的异步错误'));
+});
+
 /* ---------------- 数据 ---------------- */
 async function loadBuiltinIndex() {
   try {
@@ -145,19 +175,50 @@ function makeCard(book) {
     });
   }
 
+  /* 点击 / 长按：
+     iOS Safari 上 click 有时不来（滚动判定、指针捕获），所以 pointerup 也走一次打开，
+     用 openOnce 去重；长按出菜单后要压掉紧随其后的 click，否则会连开两次。 */
   let timer = null;
   let long = false;
-  btn.addEventListener('pointerdown', () => {
-    long = false;
-    timer = setTimeout(() => { long = true; bookActions(book); }, 550);
-  });
-  const cancel = () => clearTimeout(timer);
-  btn.addEventListener('pointerup', cancel);
-  btn.addEventListener('pointerleave', cancel);
-  btn.addEventListener('pointercancel', cancel);
-  btn.addEventListener('click', () => {
-    if (long) { long = false; return; }
+  let suppressUntil = 0;
+  let openedAt = 0;
+  let downX = 0;
+  let downY = 0;
+  let downT = 0;
+
+  const openOnce = () => {
+    if (Date.now() - openedAt < 800) return;
+    openedAt = Date.now();
     openBook(book);
+  };
+
+  btn.addEventListener('pointerdown', (e) => {
+    long = false;
+    downX = e.clientX || 0;
+    downY = e.clientY || 0;
+    downT = Date.now();
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      long = true;
+      suppressUntil = Date.now() + 1200;
+      bookActions(book);
+    }, 550);
+  });
+
+  btn.addEventListener('pointerup', (e) => {
+    clearTimeout(timer);
+    if (long) { long = false; return; }
+    const dx = Math.abs((e.clientX || downX) - downX);
+    const dy = Math.abs((e.clientY || downY) - downY);
+    if (dx > 12 || dy > 12) return;          // 手在滚动，不算点击
+    if (Date.now() - downT > 700) return;    // 按住不放
+    openOnce();
+  });
+
+  btn.addEventListener('pointercancel', () => { clearTimeout(timer); long = false; });
+  btn.addEventListener('click', () => {
+    if (Date.now() < suppressUntil) return;  // 长按菜单刚弹出
+    openOnce();
   });
   btn.addEventListener('contextmenu', (e) => { e.preventDefault(); bookActions(book); });
 
@@ -195,15 +256,19 @@ function renderShelf() {
   let sub = `${items.length} 本`;
   if (wan > 0) sub += ` · 约 ${wan} 万字`;
   if (last) sub += ` · 上次读《${last.b.title}》`;
-  $('#shelf-sub').textContent = sub;
+  $('#shelf-sub').textContent = sub + ` · ${BUILD}`;
 }
 
 /* ---------------- 打开书 ---------------- */
 let loadingBook = false;
+let busyAt = 0;
 let activeView = null;          // 当前打开的阅读器（文本 / 漫画），顶栏按钮统一分发到这里
+const BUSY_TIMEOUT = 12000;     // 上一次打开如果卡死，不能把后续点击永久锁在门外
+
 async function openBook(meta) {
-  if (loadingBook || state.busy) return;
+  if (loadingBook && Date.now() - busyAt < BUSY_TIMEOUT) return;
   loadingBook = true;
+  busyAt = Date.now();
   state.busy = true;
 
   try {
@@ -215,18 +280,20 @@ async function openBook(meta) {
       book = meta._full;
     } else {
       const r = await fetch('data/books/' + meta.id + '.json');
-      if (!r.ok) throw new Error(r.status);
+      if (!r.ok) throw new Error('正文加载失败 ' + r.status);
       book = await r.json();
       book.kind = book.kind || meta.kind;
       meta._full = book;
     }
+    if (!book || !Array.isArray(book.chapters)) throw new Error('这本书的正文结构不对');
+
     activeView = book.type === 'img' ? comic : reader;
     if (book.type === 'img') book.pages = book.pages || meta.pages || 0;
     $('#rd-toc').textContent = book.type === 'img' ? '页码' : '目录';
-    activeView.open(book);
+    await activeView.open(book);
   } catch (e) {
-    console.error(e);
-    toast('打开失败：' + (e.message || '网络异常'));
+    console.error('打开失败', e);
+    toast('打开失败：' + (e.message || e));
   } finally {
     loadingBook = false;
     state.busy = false;
