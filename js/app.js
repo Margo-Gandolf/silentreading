@@ -43,7 +43,7 @@ function closeSheets() {
 }
 
 /* 构建标记：界面上要能看见，否则永远不知道手机上跑的是哪一版 */
-const BUILD = 'b5';
+const BUILD = 'b7';
 
 /* 没被接住的错误 → 屏幕上一条可见的红条。
    "点了没反应"这种故障最容易误判，让它自己说出原因。 */
@@ -998,6 +998,27 @@ async function boot() {
     reader._syncSettingsUi();
     openSheet('sheet-settings');
   });
+
+  /* 检查更新：把 Service Worker 和缓存全清掉再重载。
+     手机上"改了代码却没生效"基本都是缓存，给用户一个自己救的按钮。 */
+  const upd = $('#force-update');
+  if (upd) {
+    upd.textContent = '检查更新 · ' + BUILD;
+    upd.addEventListener('click', async () => {
+      upd.textContent = '正在清理…';
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+        }
+        if (window.caches) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
+        }
+      } catch { /* 清不干净也继续刷新 */ }
+      location.replace(location.pathname + '?v=' + Date.now());
+    });
+  }
 
   // 设置面板复用于书架：改变后同步到阅读器
   const s0 = settingsStore.load();
