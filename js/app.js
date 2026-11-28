@@ -797,6 +797,18 @@ const comic = new ComicReader({
   closeSheets,
 });
 
+/* 调试钩子：手机上出问题时，能在控制台直接看内部状态，不用猜 */
+window.__modu = {
+  state,
+  build: BUILD,
+  openBook,
+  get loading() { return loadingBook; },
+  get busyAt() { return busyAt; },
+  get activeView() { return activeView; },
+  get reader() { return reader; },
+  get comic() { return comic; },
+};
+
 async function boot() {
   $('#scrim').addEventListener('click', closeSheets);
 
