@@ -1,4 +1,4 @@
-/* 墨读 · 书库 —— 主程序 */
+﻿/* 澧ㄨ 路 涔﹀簱 鈥斺€?涓荤▼搴?*/
 import { Reader } from './reader.js';
 import { ComicReader } from './comic.js';
 import { parseEpub } from './epub.js';
@@ -22,7 +22,7 @@ const COVER_PALETTES = [
 
 const state = { library: [], imported: [], busy: false };
 
-/* ---------------- 基础 UI ---------------- */
+/* ---------------- 鍩虹 UI ---------------- */
 let toastTimer = null;
 function toast(msg) {
   const el = $('#toast');
@@ -42,20 +42,19 @@ function closeSheets() {
   $$('.sheet').forEach((s) => s.classList.remove('on'));
 }
 
-/* 构建标记：界面上要能看见，否则永远不知道手机上跑的是哪一版 */
-const BUILD = 'b7';
+/* 鏋勫缓鏍囪锛氱晫闈笂瑕佽兘鐪嬭锛屽惁鍒欐案杩滀笉鐭ラ亾鎵嬫満涓婅窇鐨勬槸鍝竴鐗?*/
+const BUILD = 'b8';
 
-/* 没被接住的错误 → 屏幕上一条可见的红条。
-   "点了没反应"这种故障最容易误判，让它自己说出原因。 */
+/* 娌¤鎺ヤ綇鐨勯敊璇?鈫?灞忓箷涓婁竴鏉″彲瑙佺殑绾㈡潯銆?   "鐐逛簡娌″弽搴?杩欑鏁呴殰鏈€瀹规槗璇垽锛岃瀹冭嚜宸辫鍑哄師鍥犮€?*/
 function showFatal(msg) {
-  console.error('[墨读]', msg);
+  console.error('[澧ㄨ]', msg);
   let bar = document.getElementById('errbar');
   if (!bar) {
     bar = document.createElement('div');
     bar.id = 'errbar';
     document.body.appendChild(bar);
   }
-  bar.textContent = '出错了：' + msg + '（点一下关闭）';
+  bar.textContent = '鍑洪敊浜嗭細' + msg + '锛堢偣涓€涓嬪叧闂級';
   bar.classList.add('on');
   if (!bar._bound) {
     bar._bound = true;
@@ -65,14 +64,14 @@ function showFatal(msg) {
 
 window.addEventListener('error', (e) => {
   const where = e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '';
-  showFatal((e.message || '脚本错误') + where);
+  showFatal((e.message || '鑴氭湰閿欒') + where);
 });
 window.addEventListener('unhandledrejection', (e) => {
   const r = e.reason;
-  showFatal(String((r && (r.message || r)) || '未知的异步错误'));
+  showFatal(String((r && (r.message || r)) || '鏈煡鐨勫紓姝ラ敊璇?));
 });
 
-/* ---------------- 数据 ---------------- */
+/* ---------------- 鏁版嵁 ---------------- */
 async function loadBuiltinIndex() {
   try {
     const r = await fetch('data/library.json', { cache: 'no-cache' });
@@ -80,7 +79,7 @@ async function loadBuiltinIndex() {
     const j = await r.json();
     return j.books || [];
   } catch (e) {
-    console.warn('书库索引读取失败', e);
+    console.warn('涔﹀簱绱㈠紩璇诲彇澶辫触', e);
     return [];
   }
 }
@@ -93,7 +92,7 @@ function saveImportedIndex(list) {
   localStorage.setItem(importedKey, JSON.stringify(list));
 }
 
-/* ---------------- 书架 ---------------- */
+/* ---------------- 涔︽灦 ---------------- */
 function coverFontSize(title) {
   const n = [...title].length;
   if (n <= 3) return 17;
@@ -102,7 +101,7 @@ function coverFontSize(title) {
   return 11.5;
 }
 
-/* 漫画封面：书架上拿第一页当缩略图。按书缓存 URL，避免每次重排都读一次盘 */
+/* 婕敾灏侀潰锛氫功鏋朵笂鎷跨涓€椤靛綋缂╃暐鍥俱€傛寜涔︾紦瀛?URL锛岄伩鍏嶆瘡娆￠噸鎺掗兘璇讳竴娆＄洏 */
 const comicCovers = new Map();
 async function comicCoverUrl(book) {
   if (comicCovers.has(book.id)) return comicCovers.get(book.id);
@@ -161,7 +160,7 @@ function makeCard(book) {
 
   const a = document.createElement('div');
   a.className = 'ba';
-  a.textContent = started ? `读至 ${pct}%` : (book.author || '');
+  a.textContent = started ? `璇昏嚦 ${pct}%` : (book.author || '');
 
   btn.appendChild(cover);
   btn.appendChild(t);
@@ -175,9 +174,7 @@ function makeCard(book) {
     });
   }
 
-  /* 点击 / 长按：
-     iOS Safari 上 click 有时不来（滚动判定、指针捕获），所以 pointerup 也走一次打开，
-     用 openOnce 去重；长按出菜单后要压掉紧随其后的 click，否则会连开两次。 */
+  /* 鐐瑰嚮 / 闀挎寜锛?     iOS Safari 涓?click 鏈夋椂涓嶆潵锛堟粴鍔ㄥ垽瀹氥€佹寚閽堟崟鑾凤級锛屾墍浠?pointerup 涔熻蛋涓€娆℃墦寮€锛?     鐢?openOnce 鍘婚噸锛涢暱鎸夊嚭鑿滃崟鍚庤鍘嬫帀绱ч殢鍏跺悗鐨?click锛屽惁鍒欎細杩炲紑涓ゆ銆?*/
   let timer = null;
   let long = false;
   let suppressUntil = 0;
@@ -210,15 +207,13 @@ function makeCard(book) {
     if (long) { long = false; return; }
     const dx = Math.abs((e.clientX || downX) - downX);
     const dy = Math.abs((e.clientY || downY) - downY);
-    if (dx > 12 || dy > 12) return;          // 手在滚动，不算点击
-    if (Date.now() - downT > 700) return;    // 按住不放
+    if (dx > 12 || dy > 12) return;          // 鎵嬪湪婊氬姩锛屼笉绠楃偣鍑?    if (Date.now() - downT > 700) return;    // 鎸変綇涓嶆斁
     openOnce();
   });
 
   btn.addEventListener('pointercancel', () => { clearTimeout(timer); long = false; });
   btn.addEventListener('click', () => {
-    if (Date.now() < suppressUntil) return;  // 长按菜单刚弹出
-    openOnce();
+    if (Date.now() < suppressUntil) return;  // 闀挎寜鑿滃崟鍒氬脊鍑?    openOnce();
   });
   btn.addEventListener('contextmenu', (e) => { e.preventDefault(); bookActions(book); });
 
@@ -237,7 +232,7 @@ function renderShelf() {
   if (!items.length) {
     const e = document.createElement('div');
     e.className = 'empty';
-    e.innerHTML = '书架是空的。<br>点右上角的 ＋ 导入 txt / epub，或添加网页文章。';
+    e.innerHTML = '涔︽灦鏄┖鐨勩€?br>鐐瑰彸涓婅鐨?锛?瀵煎叆 txt / epub锛屾垨娣诲姞缃戦〉鏂囩珷銆?;
     frag.appendChild(e);
   }
   items.forEach((b, i) => {
@@ -253,25 +248,23 @@ function renderShelf() {
     .map((b) => ({ b, p: progress.get(b.id) }))
     .filter((x) => x.p && x.p.ts)
     .sort((x, y) => y.p.ts - x.p.ts)[0];
-  let sub = `${items.length} 本`;
-  if (wan > 0) sub += ` · 约 ${wan} 万字`;
-  if (last) sub += ` · 上次读《${last.b.title}》`;
-  $('#shelf-sub').textContent = sub + ` · ${BUILD}`;
+  let sub = `${items.length} 鏈琡;
+  if (wan > 0) sub += ` 路 绾?${wan} 涓囧瓧`;
+  if (last) sub += ` 路 涓婃璇汇€?{last.b.title}銆媊;
+  $('#shelf-sub').textContent = sub + ` 路 ${BUILD}`;
 }
 
-/* ---------------- 打开书 ---------------- */
+/* ---------------- 鎵撳紑涔?---------------- */
 let loadingBook = false;
 let busyAt = 0;
-let activeView = null;          // 当前打开的阅读器（文本 / 漫画），顶栏按钮统一分发到这里
-const BUSY_TIMEOUT = 60000;     // 上一次打开如果卡死，不能把后续点击永久锁在门外
+let activeView = null;          // 褰撳墠鎵撳紑鐨勯槄璇诲櫒锛堟枃鏈?/ 婕敾锛夛紝椤舵爮鎸夐挳缁熶竴鍒嗗彂鍒拌繖閲?const BUSY_TIMEOUT = 60000;     // 涓婁竴娆℃墦寮€濡傛灉鍗℃锛屼笉鑳芥妸鍚庣画鐐瑰嚮姘镐箙閿佸湪闂ㄥ
 
-/* ---------------- 打开进度 ---------------- */
-/* 大书的 JSON 有几 MB，手机上可能要几十秒。这段时间必须让用户看见东西，
-   否则「点了没反应」和「程序坏了」在他眼里是一回事。 */
+/* ---------------- 鎵撳紑杩涘害 ---------------- */
+/* 澶т功鐨?JSON 鏈夊嚑 MB锛屾墜鏈轰笂鍙兘瑕佸嚑鍗佺銆傝繖娈垫椂闂村繀椤昏鐢ㄦ埛鐪嬭涓滆タ锛?   鍚﹀垯銆岀偣浜嗘病鍙嶅簲銆嶅拰銆岀▼搴忓潖浜嗐€嶅湪浠栫溂閲屾槸涓€鍥炰簨銆?*/
 function showOpening(title) {
   $('#op-title').textContent = title || '';
   $('#op-bar').style.width = '0%';
-  $('#op-sub').textContent = '正在加载正文…';
+  $('#op-sub').textContent = '姝ｅ湪鍔犺浇姝ｆ枃鈥?;
   $('#opening').classList.add('on');
 }
 function setOpening(pct, text) {
@@ -282,13 +275,13 @@ function setOpening(pct, text) {
 }
 function hideOpening() { $('#opening').classList.remove('on'); }
 
-/* 流式读取，边下边报进度；45 秒还没完就放弃，别让用户干等 */
+/* 娴佸紡璇诲彇锛岃竟涓嬭竟鎶ヨ繘搴︼紱45 绉掕繕娌″畬灏辨斁寮冿紝鍒鐢ㄦ埛骞茬瓑 */
 async function fetchJsonStream(url, onProgress) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45000);
   try {
     const r = await fetch(url, { signal: ctrl.signal });
-    if (!r.ok) throw new Error('正文加载失败 ' + r.status);
+    if (!r.ok) throw new Error('姝ｆ枃鍔犺浇澶辫触 ' + r.status);
 
     if (!r.body || typeof r.body.getReader !== 'function') return await r.json();
 
@@ -302,7 +295,7 @@ async function fetchJsonStream(url, onProgress) {
       chunks.push(value);
       got += value.length;
       if (onProgress) {
-        // gzip 时 content-length 是压缩后的长度，算出来会超过 100，所以只报到 99
+        // gzip 鏃?content-length 鏄帇缂╁悗鐨勯暱搴︼紝绠楀嚭鏉ヤ細瓒呰繃 100锛屾墍浠ュ彧鎶ュ埌 99
         onProgress(total ? Math.min(99, Math.round((got / total) * 100)) : -1, got);
       }
     }
@@ -311,20 +304,20 @@ async function fetchJsonStream(url, onProgress) {
     for (const c of chunks) { buf.set(c, off); off += c.length; }
     return JSON.parse(new TextDecoder().decode(buf));
   } catch (e) {
-    if (e.name === 'AbortError') throw new Error('加载超时，网络太慢了');
+    if (e.name === 'AbortError') throw new Error('鍔犺浇瓒呮椂锛岀綉缁滃お鎱簡');
     throw e;
   } finally {
     clearTimeout(timer);
   }
 }
 
-/* 分册加载：一本书按 ~64KB 切成几册，点开只下第一册 */
+/* 鍒嗗唽鍔犺浇锛氫竴鏈功鎸?~64KB 鍒囨垚鍑犲唽锛岀偣寮€鍙笅绗竴鍐?*/
 const partCache = new Map();
 async function loadPart(bookId, part) {
   const key = bookId + '#' + part;
   if (partCache.has(key)) return partCache.get(key);
   const r = await fetch(`data/books/${bookId}/part-${part}.json`);
-  if (!r.ok) throw new Error('分册加载失败 ' + r.status);
+  if (!r.ok) throw new Error('鍒嗗唽鍔犺浇澶辫触 ' + r.status);
   const arr = await r.json();
   partCache.set(key, arr);
   if (partCache.size > 24) {
@@ -334,7 +327,7 @@ async function loadPart(bookId, part) {
   return arr;
 }
 
-/* 把索引变成一本「按需加载」的书：章节文字没到手上时 p 是 undefined */
+/* 鎶婄储寮曞彉鎴愪竴鏈€屾寜闇€鍔犺浇銆嶇殑涔︼細绔犺妭鏂囧瓧娌″埌鎵嬩笂鏃?p 鏄?undefined */
 function makeLazyBook(idx) {
   const chapters = idx.chapters.map((c) => ({ t: c.t, len: c.len, part: c.part, k: c.k }));
   return {
@@ -355,44 +348,42 @@ async function openBook(meta) {
   busyAt = Date.now();
   state.busy = true;
   showOpening(meta.title || '');
-  const slowTimer = setTimeout(() => setOpening(-1, '网络较慢，仍在继续加载…'), 8000);
+  const slowTimer = setTimeout(() => setOpening(-1, '缃戠粶杈冩參锛屼粛鍦ㄧ户缁姞杞解€?), 8000);
 
   try {
     let book = null;
     if (meta.imported) {
       book = await db.getBook(meta.id);
-      if (!book) { toast('这本书的数据丢失了，请重新导入'); return; }
+      if (!book) { toast('杩欐湰涔︾殑鏁版嵁涓㈠け浜嗭紝璇烽噸鏂板鍏?); return; }
     } else if (meta._full) {
       book = meta._full;
     } else {
-      // 1) 先看本地缓存（索引很小，第二次打开秒开）
-      const cached = await db.getBook(meta.id).catch(() => null);
+      // 1) 鍏堢湅鏈湴缂撳瓨锛堢储寮曞緢灏忥紝绗簩娆℃墦寮€绉掑紑锛?      const cached = await db.getBook(meta.id).catch(() => null);
       if (cached && Array.isArray(cached.chapters) && cached.chapters.length) {
         if (Array.isArray(cached.chapters[0].p)) {
-          setOpening(100, '从本地读取…');
-          book = cached;                       // 旧版缓存的整本书
+          setOpening(100, '浠庢湰鍦拌鍙栤€?);
+          book = cached;                       // 鏃х増缂撳瓨鐨勬暣鏈功
         } else {
-          setOpening(100, '从本地读取…');
+          setOpening(100, '浠庢湰鍦拌鍙栤€?);
           book = makeLazyBook(cached);
         }
       }
 
-      // 2) 没有缓存：只取章节索引（几 KB），不整本下载
-      if (!book) {
+      // 2) 娌℃湁缂撳瓨锛氬彧鍙栫珷鑺傜储寮曪紙鍑?KB锛夛紝涓嶆暣鏈笅杞?      if (!book) {
         let idx = null;
         try {
           idx = await fetchJsonStream(`data/books/${meta.id}/index.json`, (pct) => {
-            if (pct >= 0) setOpening(pct, `正在打开 ${pct}%`);
+            if (pct >= 0) setOpening(pct, `姝ｅ湪鎵撳紑 ${pct}%`);
           });
           db.putBook(idx).catch(() => {});
-        } catch { /* 老部署没有分册，下面退回整本 */ }
+        } catch { /* 鑰侀儴缃叉病鏈夊垎鍐岋紝涓嬮潰閫€鍥炴暣鏈?*/ }
 
         if (idx && Array.isArray(idx.chapters)) {
           book = makeLazyBook(idx);
         } else {
           book = await fetchJsonStream(`data/books/${meta.id}.json`, (pct, got) => {
-            if (pct >= 0) setOpening(pct, `正在加载正文 ${pct}%`);
-            else setOpening(-1, `正在加载正文 ${Math.round(got / 1024)} KB`);
+            if (pct >= 0) setOpening(pct, `姝ｅ湪鍔犺浇姝ｆ枃 ${pct}%`);
+            else setOpening(-1, `姝ｅ湪鍔犺浇姝ｆ枃 ${Math.round(got / 1024)} KB`);
           });
           book.kind = book.kind || meta.kind;
           db.putBook(book).catch(() => {});
@@ -401,18 +392,18 @@ async function openBook(meta) {
       meta._full = book;
     }
 
-    if (!book || !Array.isArray(book.chapters)) throw new Error('这本书的正文结构不对');
+    if (!book || !Array.isArray(book.chapters)) throw new Error('杩欐湰涔︾殑姝ｆ枃缁撴瀯涓嶅');
 
     activeView = book.type === 'img' ? comic : reader;
     if (book.type === 'img') book.pages = book.pages || meta.pages || 0;
-    $('#rd-toc').textContent = book.type === 'img' ? '页码' : '目录';
+    $('#rd-toc').textContent = book.type === 'img' ? '椤电爜' : '鐩綍';
 
-    setOpening(100, '正在排版…');
+    setOpening(100, '姝ｅ湪鎺掔増鈥?);
     hideOpening();
     await activeView.open(book);
   } catch (e) {
-    console.error('打开失败', e);
-    toast('打开失败：' + (e.message || e));
+    console.error('鎵撳紑澶辫触', e);
+    toast('鎵撳紑澶辫触锛? + (e.message || e));
   } finally {
     clearTimeout(slowTimer);
     hideOpening();
@@ -421,7 +412,7 @@ async function openBook(meta) {
   }
 }
 
-/* ---------------- 长按菜单 ---------------- */
+/* ---------------- 闀挎寜鑿滃崟 ---------------- */
 function bookActions(book) {
   const title = $('#act-title');
   const list = $('#act-list');
@@ -444,18 +435,18 @@ function bookActions(book) {
     list.appendChild(li);
   };
 
-  add('开始阅读', '', () => openBook(book));
-  if (book.intro) add('内容简介', '', () => showIntro(book));
+  add('寮€濮嬮槄璇?, '', () => openBook(book));
+  if (book.intro) add('鍐呭绠€浠?, '', () => showIntro(book));
   if (book.imported) {
-    add('从书架移除', '本地文件', () => removeBook(book), true);
+    add('浠庝功鏋剁Щ闄?, '鏈湴鏂囦欢', () => removeBook(book), true);
   } else {
-    add('内置书籍', '不可移除', () => toast('内置书籍不能从书架移除'), false);
+    add('鍐呯疆涔︾睄', '涓嶅彲绉婚櫎', () => toast('鍐呯疆涔︾睄涓嶈兘浠庝功鏋剁Щ闄?), false);
   }
   openSheet('sheet-actions');
 }
 
 function showIntro(book) {
-  $('#act-title').textContent = book.title + (book.author ? ' · ' + book.author : '');
+  $('#act-title').textContent = book.title + (book.author ? ' 路 ' + book.author : '');
   const list = $('#act-list');
   list.replaceChildren();
   const li = document.createElement('li');
@@ -468,14 +459,14 @@ function showIntro(book) {
   const p2 = document.createElement('div');
   p2.style.cssText = 'font-size:11.5px;color:#a49a8c;padding:2px 0 10px';
   p2.textContent = book.type === 'img'
-    ? `${book.pages || 0} 页 · 漫画`
-    : `${book.chapters || (book.chapters === 0 ? 0 : '—')} 章 · 约 ${Math.round((book.chars || 0) / 10000)} 万字`;
+    ? `${book.pages || 0} 椤?路 婕敾`
+    : `${book.chapters || (book.chapters === 0 ? 0 : '鈥?)} 绔?路 绾?${Math.round((book.chars || 0) / 10000)} 涓囧瓧`;
   list.appendChild(p2);
   openSheet('sheet-actions');
 }
 
 async function removeBook(book) {
-  if (!confirm(`确定把《${book.title}》从书架移除吗？\n（只是删掉本地副本，不会影响其他书）`)) return;
+  if (!confirm(`纭畾鎶娿€?{book.title}銆嬩粠涔︽灦绉婚櫎鍚楋紵\n锛堝彧鏄垹鎺夋湰鍦板壇鏈紝涓嶄細褰卞搷鍏朵粬涔︼級`)) return;
   const u = comicCovers.get(book.id);
   if (u) { URL.revokeObjectURL(u); comicCovers.delete(book.id); }
   await db.deleteBook(book.id);
@@ -483,10 +474,10 @@ async function removeBook(book) {
   saveImportedIndex(state.imported);
   progress.clear(book.id);
   renderShelf();
-  toast('已移除');
+  toast('宸茬Щ闄?);
 }
 
-/* ---------------- 导入 ---------------- */
+/* ---------------- 瀵煎叆 ---------------- */
 function pickCover(seed) {
   let h = 0;
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 9973;
@@ -504,13 +495,13 @@ function decodeText(buf) {
       try {
         const t = new TextDecoder(enc).decode(u8);
         if (t && !t.includes('\uFFFD')) return t;
-      } catch { /* 不支持该编码 */ }
+      } catch { /* 涓嶆敮鎸佽缂栫爜 */ }
     }
     return new TextDecoder('utf-8').decode(u8);
   }
 }
 
-const CHAPTER_RE = /^\s*(?:第[0-9０-９〇零一二三四五六七八九十百千两]{1,12}[章回节卷篇集部]|Chapter\s+[0-9IVXLCivxlc]+|CHAPTER\s+[0-9IVXLCivxlc]+|[序楔]子|序章|引子|前言|后记|尾声|终章)[^\n]{0,40}$/;
+const CHAPTER_RE = /^\s*(?:绗琜0-9锛?锛欍€囬浂涓€浜屼笁鍥涗簲鍏竷鍏節鍗佺櫨鍗冧袱]{1,12}[绔犲洖鑺傚嵎绡囬泦閮╙|Chapter\s+[0-9IVXLCivxlc]+|CHAPTER\s+[0-9IVXLCivxlc]+|[搴忔]瀛恷搴忕珷|寮曞瓙|鍓嶈█|鍚庤|灏惧０|缁堢珷)[^\n]{0,40}$/;
 
 function splitTxt(text, fallbackTitle) {
   const norm = text.replace(/\r\n?/g, '\n').replace(/\u3000/g, ' ');
@@ -540,8 +531,7 @@ function splitTxt(text, fallbackTitle) {
     if (chapters.length >= 2) return chapters;
   }
 
-  // 没有明显章节：按段落聚合成 ~2600 字一节
-  const paras = rawLines.map((s) => s.trim()).filter(Boolean);
+  // 娌℃湁鏄庢樉绔犺妭锛氭寜娈佃惤鑱氬悎鎴?~2600 瀛椾竴鑺?  const paras = rawLines.map((s) => s.trim()).filter(Boolean);
   const out = [];
   let cur = [];
   let size = 0;
@@ -555,12 +545,11 @@ function splitTxt(text, fallbackTitle) {
     }
   }
   if (cur.length) out.push({ t: `${out.length + 1}`, p: cur });
-  return out.length ? out : [{ t: fallbackTitle || '正文', p: [norm.slice(0, 4000)] }];
+  return out.length ? out : [{ t: fallbackTitle || '姝ｆ枃', p: [norm.slice(0, 4000)] }];
 }
 
-/* ---------------- 导入前的格式嗅探 ---------------- */
-/* 目的：认不出来的格式明确报错，绝不把 PDF / MOBI 的二进制静默解码成一本乱码书。
-   嗅探只看文件头（magic bytes），扩展名只作参考——改扩展名骗不过去。 */
+/* ---------------- 瀵煎叆鍓嶇殑鏍煎紡鍡呮帰 ---------------- */
+/* 鐩殑锛氳涓嶅嚭鏉ョ殑鏍煎紡鏄庣‘鎶ラ敊锛岀粷涓嶆妸 PDF / MOBI 鐨勪簩杩涘埗闈欓粯瑙ｇ爜鎴愪竴鏈贡鐮佷功銆?   鍡呮帰鍙湅鏂囦欢澶达紙magic bytes锛夛紝鎵╁睍鍚嶅彧浣滃弬鑰冣€斺€旀敼鎵╁睍鍚嶉獥涓嶈繃鍘汇€?*/
 /*---sniff-begin---*/
 
 function asciiAt(u8, start, len) {
@@ -583,15 +572,14 @@ function sniffFormat(buf, fileName) {
     if (u8[0] === 0x47 && u8[1] === 0x49 && u8[2] === 0x46) return 'image';
     if (u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46) return 'image';
     if (u8[0] === 0xff && u8[1] === 0xd8 && u8[2] === 0xff) return 'image';
-    // ZIP 系：EPUB / CBZ / 普通 zip 都是它
-    if (u8[0] === 0x50 && u8[1] === 0x4b) {
+    // ZIP 绯伙細EPUB / CBZ / 鏅€?zip 閮芥槸瀹?    if (u8[0] === 0x50 && u8[1] === 0x4b) {
       if (ext === 'epub') return 'epub';
       if (asciiAt(u8, 30, 8) === 'mimetype' && asciiAt(u8, 38, 20) === 'application/epub+zip') return 'epub';
       if (/^(cbz|zip)$/.test(ext)) return 'zip';
       return 'zip';
     }
   }
-  // Palm Database 容器：MOBI / AZW3 都在 60 字节处放 BOOKMOBI
+  // Palm Database 瀹瑰櫒锛歁OBI / AZW3 閮藉湪 60 瀛楄妭澶勬斁 BOOKMOBI
   if (asciiAt(u8, 60, 8) === 'BOOKMOBI') {
     const head = asciiAt(u8, 0, Math.min(u8.length, 8192));
     return head.includes('KF8') ? 'azw3' : 'mobi';
@@ -600,22 +588,22 @@ function sniffFormat(buf, fileName) {
   return 'text';
 }
 
-/* 不支持的格式：告诉用户下一步怎么办，而不是抛一个英文异常 */
+/* 涓嶆敮鎸佺殑鏍煎紡锛氬憡璇夌敤鎴蜂笅涓€姝ユ€庝箞鍔烇紝鑰屼笉鏄姏涓€涓嫳鏂囧紓甯?*/
 const UNSUPPORTED = {
-  pdf: 'PDF 还读不了：文字书用 Calibre 转成 EPUB，漫画转成 CBZ 或图片',
-  mobi: 'Kindle 的 .mobi 正文是压缩流，直读会乱码：用 ebook-convert 书.mobi 书.epub 转一下',
-  azw3: 'Kindle 的 .azw3 多为 KF8 或带 DRM：建议先用 Calibre 转成 EPUB',
-  rar: '这是 RAR 压缩的 .cbr，浏览器解不开：解压成图片，或用 Calibre 转成 .cbz',
-  zip: '这是个 ZIP 压缩包。漫画请确认扩展名是 .cbz；EPUB 请确认是 .epub',
-  image: '单张图片不能成书：请一次多选整本的图片，或打包成 .cbz',
+  pdf: 'PDF 杩樿涓嶄簡锛氭枃瀛椾功鐢?Calibre 杞垚 EPUB锛屾极鐢昏浆鎴?CBZ 鎴栧浘鐗?,
+  mobi: 'Kindle 鐨?.mobi 姝ｆ枃鏄帇缂╂祦锛岀洿璇讳細涔辩爜锛氱敤 ebook-convert 涔?mobi 涔?epub 杞竴涓?,
+  azw3: 'Kindle 鐨?.azw3 澶氫负 KF8 鎴栧甫 DRM锛氬缓璁厛鐢?Calibre 杞垚 EPUB',
+  rar: '杩欐槸 RAR 鍘嬬缉鐨?.cbr锛屾祻瑙堝櫒瑙ｄ笉寮€锛氳В鍘嬫垚鍥剧墖锛屾垨鐢?Calibre 杞垚 .cbz',
+  zip: '杩欐槸涓?ZIP 鍘嬬缉鍖呫€傛极鐢昏纭鎵╁睍鍚嶆槸 .cbz锛汦PUB 璇风‘璁ゆ槸 .epub',
+  image: '鍗曞紶鍥剧墖涓嶈兘鎴愪功锛氳涓€娆″閫夋暣鏈殑鍥剧墖锛屾垨鎵撳寘鎴?.cbz',
 };
 /*---sniff-end---*/
 
-/* ---------------- 漫画：写页 + 建书 ---------------- */
+/* ---------------- 婕敾锛氬啓椤?+ 寤轰功 ---------------- */
 const MAX_CBZ_BYTES = 480 * 1024 * 1024;
 const PAGE_CHUNK = 6;
 
-/* 逐页读、逐页写：内存里同时只有几张图，几百页的包也不会把页面撑爆 */
+/* 閫愰〉璇汇€侀€愰〉鍐欙細鍐呭瓨閲屽悓鏃跺彧鏈夊嚑寮犲浘锛屽嚑鐧鹃〉鐨勫寘涔熶笉浼氭妸椤甸潰鎾戠垎 */
 async function writeComic(title, total, readPage, extra = {}) {
   const id = 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   let written = 0;
@@ -632,25 +620,25 @@ async function writeComic(title, total, readPage, extra = {}) {
   for (let i = 0; i < total; i++) {
     let blob = null;
     try { blob = await readPage(i); } catch { blob = null; }
-    if (!blob) { broken++; continue; }         // 坏页跳过，不因一张图废掉整本
+    if (!blob) { broken++; continue; }         // 鍧忛〉璺宠繃锛屼笉鍥犱竴寮犲浘搴熸帀鏁存湰
     batch.push(blob);
     if (batch.length >= PAGE_CHUNK) {
       await flush();
-      toast(`正在导入 ${written}/${total} 页…`);
+      toast(`姝ｅ湪瀵煎叆 ${written}/${total} 椤碘€);
     }
   }
   await flush();
 
-  if (!written) throw new Error('一页都没读出来，这个包可能加密了或图片格式不支持');
+  if (!written) throw new Error('涓€椤甸兘娌¤鍑烘潵锛岃繖涓寘鍙兘鍔犲瘑浜嗘垨鍥剧墖鏍煎紡涓嶆敮鎸?);
 
   const rec = {
     id,
     title,
     type: 'img',
-    author: extra.author || '本地文件',
-    kind: extra.kind || '漫画',
-    intro: (extra.intro || `本地导入的${extra.source || '图片'}`) + `　${written} 页`
-      + (broken ? `（${broken} 页读取失败）` : ''),
+    author: extra.author || '鏈湴鏂囦欢',
+    kind: extra.kind || '婕敾',
+    intro: (extra.intro || `鏈湴瀵煎叆鐨?{extra.source || '鍥剧墖'}`) + `銆€${written} 椤礰
+      + (broken ? `锛?{broken} 椤佃鍙栧け璐ワ級` : ''),
     cover: pickCover(title || id),
     chapters: 0,
     chars: 0,
@@ -666,40 +654,39 @@ async function writeComic(title, total, readPage, extra = {}) {
 
 async function importCbz(file, buf) {
   if (buf.byteLength > MAX_CBZ_BYTES) {
-    throw new Error('这个包超过 480MB，先在电脑上拆成几册再导');
+    throw new Error('杩欎釜鍖呰秴杩?480MB锛屽厛鍦ㄧ數鑴戜笂鎷嗘垚鍑犲唽鍐嶅');
   }
   const list = listCbzImages(buf);
-  const title = file.name.replace(/\.(cbz|zip)$/i, '') || '未命名漫画';
+  const title = file.name.replace(/\.(cbz|zip)$/i, '') || '鏈懡鍚嶆极鐢?;
   return writeComic(title, list.total, (i) => list.read(list.names[i]), { source: 'CBZ' });
 }
 
-/* 一次多选的整本散图 = 一本书 */
+/* 涓€娆″閫夌殑鏁存湰鏁ｅ浘 = 涓€鏈功 */
 async function importImageSet(files) {
   const sorted = [...files].sort((a, b) => naturalSort(a.name, b.name));
   const title = guessComicTitle(sorted[0].name);
-  toast(`正在导入《${title}》${sorted.length} 页…`);
-  await writeComic(title, sorted.length, (i) => sorted[i], { source: '图片' });
+  toast(`姝ｅ湪瀵煎叆銆?{title}銆?{sorted.length} 椤碘€);
+  await writeComic(title, sorted.length, (i) => sorted[i], { source: '鍥剧墖' });
   renderShelf();
-  toast(`已导入《${title}》${sorted.length} 页`);
+  toast(`宸插鍏ャ€?{title}銆?{sorted.length} 椤礰);
 }
 
-/* ---------------- 导入 ---------------- */
+/* ---------------- 瀵煎叆 ---------------- */
 async function importFiles(files) {
   if (!files || !files.length) return;
   let ok = 0;
   const fails = [];
 
-  // 先只看每个文件的头 512 字节做判定，别为了判断格式把整本读进内存
+  // 鍏堝彧鐪嬫瘡涓枃浠剁殑澶?512 瀛楄妭鍋氬垽瀹氾紝鍒负浜嗗垽鏂牸寮忔妸鏁存湰璇昏繘鍐呭瓨
   const heads = await Promise.all(files.map((f) => f.slice(0, 512).arrayBuffer()));
   const kinds = heads.map((h, i) => sniffFormat(h, files[i].name));
 
-  // 多选一堆图片 → 合成一本漫画
-  if (files.length > 1 && kinds.every((k) => k === 'image')) {
+  // 澶氶€変竴鍫嗗浘鐗?鈫?鍚堟垚涓€鏈极鐢?  if (files.length > 1 && kinds.every((k) => k === 'image')) {
     try {
       await importImageSet(files);
     } catch (e) {
-      console.error('导入图片失败', e);
-      toast(e.message || '导入失败');
+      console.error('瀵煎叆鍥剧墖澶辫触', e);
+      toast(e.message || '瀵煎叆澶辫触');
     }
     return;
   }
@@ -717,7 +704,7 @@ async function importFiles(files) {
       }
 
       if (fmt !== 'epub' && fmt !== 'text') {
-        throw new Error(UNSUPPORTED[fmt] || '认不出这个文件格式');
+        throw new Error(UNSUPPORTED[fmt] || '璁や笉鍑鸿繖涓枃浠舵牸寮?);
       }
 
       const buf = await file.arrayBuffer();
@@ -725,13 +712,13 @@ async function importFiles(files) {
 
       if (fmt === 'epub') {
         const parsed = await parseEpub(buf);
-        const title = parsed.title && parsed.title !== '未命名'
+        const title = parsed.title && parsed.title !== '鏈懡鍚?
           ? parsed.title : file.name.replace(/\.epub$/i, '');
         book = {
           title,
           author: parsed.author || '',
-          kind: '导入',
-          intro: '本地导入的 EPUB',
+          kind: '瀵煎叆',
+          intro: '鏈湴瀵煎叆鐨?EPUB',
           chapters: parsed.chapters,
         };
       } else {
@@ -739,12 +726,12 @@ async function importFiles(files) {
         const base = file.name.replace(/\.(txt|md|text)$/i, '');
         const chapters = splitTxt(text, base);
         const firstLine = text.replace(/\r\n?/g, '\n').split('\n').map((s) => s.trim()).find(Boolean) || '';
-        const looksTitle = firstLine && firstLine.length <= 24 && !/[。，！？：；]/.test(firstLine) && chapters.length > 1 && !CHAPTER_RE.test(firstLine);
+        const looksTitle = firstLine && firstLine.length <= 24 && !/[銆傦紝锛侊紵锛氾紱]/.test(firstLine) && chapters.length > 1 && !CHAPTER_RE.test(firstLine);
         book = {
           title: looksTitle ? firstLine : base,
           author: '',
-          kind: '导入',
-          intro: '本地导入的 TXT',
+          kind: '瀵煎叆',
+          intro: '鏈湴瀵煎叆鐨?TXT',
           chapters,
         };
       }
@@ -754,9 +741,9 @@ async function importFiles(files) {
       const chars = book.chapters.reduce((a, c) => a + c.p.join('').length, 0);
       const rec = {
         id,
-        title: book.title || '未命名',
-        author: book.author || '本地文件',
-        kind: book.kind || '导入',
+        title: book.title || '鏈懡鍚?,
+        author: book.author || '鏈湴鏂囦欢',
+        kind: book.kind || '瀵煎叆',
         intro: book.intro || '',
         cover: pickCover(book.title || id),
         chapters: book.chapters.length,
@@ -769,18 +756,18 @@ async function importFiles(files) {
       saveImportedIndex(state.imported);
       ok++;
     } catch (e) {
-      console.error('导入失败', file.name, e);
-      fails.push(`${file.name}：${e.message || '解析失败'}`);
+      console.error('瀵煎叆澶辫触', file.name, e);
+      fails.push(`${file.name}锛?{e.message || '瑙ｆ瀽澶辫触'}`);
     }
   }
 
   renderShelf();
-  if (ok && !fails.length) toast(`已导入 ${ok} 本`);
-  else if (ok) toast(`导入 ${ok} 本，${fails.length} 个失败`);
-  else toast(fails[0] || '导入失败');
+  if (ok && !fails.length) toast(`宸插鍏?${ok} 鏈琡);
+  else if (ok) toast(`瀵煎叆 ${ok} 鏈紝${fails.length} 涓け璐);
+  else toast(fails[0] || '瀵煎叆澶辫触');
 }
 
-/* ---------------- 网页文章 / 粘贴正文 ---------------- */
+/* ---------------- 缃戦〉鏂囩珷 / 绮樿创姝ｆ枃 ---------------- */
 function newId(prefix) {
   return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
@@ -796,9 +783,9 @@ async function saveRecord(rec, chapters) {
 function metaFor(title, chapters, extra) {
   return {
     id: newId('w'),
-    title: title || '未命名',
-    author: extra.author || '网页',
-    kind: extra.kind || '网页',
+    title: title || '鏈懡鍚?,
+    author: extra.author || '缃戦〉',
+    kind: extra.kind || '缃戦〉',
     intro: extra.intro || '',
     sourceUrl: extra.sourceUrl || '',
     cover: pickCover(title || String(Date.now())),
@@ -825,85 +812,85 @@ function setHint(text, cls = '') {
 
 async function addFromUrl(raw) {
   const url = normalizeUrl(raw);
-  if (!url) { setHint('这个链接看不太对，检查一下？', 'err'); return; }
+  if (!url) { setHint('杩欎釜閾炬帴鐪嬩笉澶锛屾鏌ヤ竴涓嬶紵', 'err'); return; }
 
   const dup = state.imported.find((b) => b.sourceUrl === url);
   if (dup) {
     closeSheets();
-    toast('这篇已经在书架里了');
+    toast('杩欑瘒宸茬粡鍦ㄤ功鏋堕噷浜?);
     openBook(dup);
     return;
   }
 
   const btn = $('#web-go');
   btn.disabled = true;
-  btn.textContent = '抓取中…';
-  setHint('正在下载并提取正文…', 'busy');
+  btn.textContent = '鎶撳彇涓€?;
+  setHint('姝ｅ湪涓嬭浇骞舵彁鍙栨鏂団€?, 'busy');
 
   try {
     const res = await fetch('api/article?url=' + encodeURIComponent(url));
     let data = null;
-    try { data = await res.json(); } catch { /* 静态托管时会返回 404 页面 */ }
+    try { data = await res.json(); } catch { /* 闈欐€佹墭绠℃椂浼氳繑鍥?404 椤甸潰 */ }
 
     if (!res.ok || !data || data.error) {
       if (!data) {
-        setHint('这台服务器没有抓取功能（如果是静态托管就是这样）。可以改用「粘贴正文」。', 'err');
+        setHint('杩欏彴鏈嶅姟鍣ㄦ病鏈夋姄鍙栧姛鑳斤紙濡傛灉鏄潤鎬佹墭绠″氨鏄繖鏍凤級銆傚彲浠ユ敼鐢ㄣ€岀矘璐存鏂囥€嶃€?, 'err');
       } else {
-        setHint(data.error || '抓取失败，换「粘贴正文」试试', 'err');
+        setHint(data.error || '鎶撳彇澶辫触锛屾崲銆岀矘璐存鏂囥€嶈瘯璇?, 'err');
       }
       return;
     }
     if (!data.paragraphs || !data.paragraphs.length) {
-      setHint('没抽到正文，可能要登录或是靠 JS 渲染的页面。可以改用「粘贴正文」。', 'err');
+      setHint('娌℃娊鍒版鏂囷紝鍙兘瑕佺櫥褰曟垨鏄潬 JS 娓叉煋鐨勯〉闈€傚彲浠ユ敼鐢ㄣ€岀矘璐存鏂囥€嶃€?, 'err');
       return;
     }
 
-    const chapters = [{ t: data.title || '正文', p: data.paragraphs }];
+    const chapters = [{ t: data.title || '姝ｆ枃', p: data.paragraphs }];
     const site = data.site || '';
     const rec = metaFor(data.title, chapters, {
-      author: data.author || site || '网页',
-      kind: '网页',
-      intro: `来自 ${site}${data.author ? ' · ' + data.author : ''}　${new Date().toLocaleDateString('zh-CN')}`,
+      author: data.author || site || '缃戦〉',
+      kind: '缃戦〉',
+      intro: `鏉ヨ嚜 ${site}${data.author ? ' 路 ' + data.author : ''}銆€${new Date().toLocaleDateString('zh-CN')}`,
       sourceUrl: data.url || url,
     });
     await saveRecord(rec, chapters);
     closeSheets();
-    toast(`已保存 ${rec.chars > 0 ? '约 ' + Math.round(rec.chars / 1000) + ' 千字' : ''}`.trim());
+    toast(`宸蹭繚瀛?${rec.chars > 0 ? '绾?' + Math.round(rec.chars / 1000) + ' 鍗冨瓧' : ''}`.trim());
     openBook(rec);
   } catch (e) {
     console.error(e);
-    setHint('连不上抓取服务：' + (e.message || '网络异常'), 'err');
+    setHint('杩炰笉涓婃姄鍙栨湇鍔★細' + (e.message || '缃戠粶寮傚父'), 'err');
   } finally {
     btn.disabled = false;
-    btn.textContent = '抓取并保存';
+    btn.textContent = '鎶撳彇骞朵繚瀛?;
   }
 }
 
 async function addFromPaste(title, text) {
   const body = String(text || '').replace(/\r\n?/g, '\n').trim();
-  if (body.length < 20) { toast('正文太短了'); return; }
+  if (body.length < 20) { toast('姝ｆ枃澶煭浜?); return; }
 
   const paras = body.split('\n').map((s) => s.trim()).filter(Boolean);
   const firstLine = paras[0] || '';
   const guessTitle = (title || '').trim()
-    || (firstLine.length <= 30 && !/[。！？；]/.test(firstLine) ? firstLine : '')
-    || '摘录 ' + new Date().toLocaleDateString('zh-CN');
+    || (firstLine.length <= 30 && !/[銆傦紒锛燂紱]/.test(firstLine) ? firstLine : '')
+    || '鎽樺綍 ' + new Date().toLocaleDateString('zh-CN');
   const chapters = [{ t: guessTitle, p: paras }];
 
   const rec = metaFor(guessTitle, chapters, {
-    author: '粘贴',
-    kind: '摘录',
-    intro: '手动粘贴保存　' + new Date().toLocaleDateString('zh-CN'),
+    author: '绮樿创',
+    kind: '鎽樺綍',
+    intro: '鎵嬪姩绮樿创淇濆瓨銆€' + new Date().toLocaleDateString('zh-CN'),
   });
   await saveRecord(rec, chapters);
   closeSheets();
   $('#paste-title').value = '';
   $('#paste-text').value = '';
-  toast('已保存');
+  toast('宸蹭繚瀛?);
   openBook(rec);
 }
 
-/* ---------------- 启动 ---------------- */
+/* ---------------- 鍚姩 ---------------- */
 const reader = new Reader({
   onExit: () => { activeView = null; renderShelf(); },
   toast,
@@ -918,7 +905,7 @@ const comic = new ComicReader({
   closeSheets,
 });
 
-/* 调试钩子：手机上出问题时，能在控制台直接看内部状态，不用猜 */
+/* 璋冭瘯閽╁瓙锛氭墜鏈轰笂鍑洪棶棰樻椂锛岃兘鍦ㄦ帶鍒跺彴鐩存帴鐪嬪唴閮ㄧ姸鎬侊紝涓嶇敤鐚?*/
 window.__modu = {
   state,
   build: BUILD,
@@ -933,8 +920,8 @@ window.__modu = {
 async function boot() {
   $('#scrim').addEventListener('click', closeSheets);
 
-  /* 顶栏 / 底栏统一分发：文本和漫画两个阅读器共用同一套外壳，
-     谁在打开状态就把按钮交给谁，避免两边抢同一批事件 */
+  /* 椤舵爮 / 搴曟爮缁熶竴鍒嗗彂锛氭枃鏈拰婕敾涓や釜闃呰鍣ㄥ叡鐢ㄥ悓涓€濂楀澹筹紝
+     璋佸湪鎵撳紑鐘舵€佸氨鎶婃寜閽氦缁欒皝锛岄伩鍏嶄袱杈规姠鍚屼竴鎵逛簨浠?*/
   const dispatch = (fn) => () => { if (activeView) fn(activeView); };
   $('#rd-back').addEventListener('click', dispatch((v) => v.close()));
   $('#rd-toc').addEventListener('click', dispatch((v) => v.showToc()));
@@ -960,18 +947,18 @@ async function boot() {
     }
   });
 
-  // ＋ → 添加面板
+  // 锛?鈫?娣诲姞闈㈡澘
   $('#btn-import').addEventListener('click', () => openSheet('sheet-add'));
   $('#add-file').addEventListener('click', () => $('#file-input').click());
   $('#add-web').addEventListener('click', async () => {
     openSheet('sheet-web');
-    setHint('把文章链接粘进来，正文会抓下来存进书架，之后离线也能读。');
+    setHint('鎶婃枃绔犻摼鎺ョ矘杩涙潵锛屾鏂囦細鎶撲笅鏉ュ瓨杩涗功鏋讹紝涔嬪悗绂荤嚎涔熻兘璇汇€?);
     const input = $('#web-url');
     input.value = '';
     try {
       const txt = await navigator.clipboard.readText();
       if (txt && /^https?:\/\/\S+$/i.test(txt.trim()) && txt.trim().length < 500) input.value = txt.trim();
-    } catch { /* 没权限就算了 */ }
+    } catch { /* 娌℃潈闄愬氨绠椾簡 */ }
     setTimeout(() => input.focus(), 260);
   });
   $('#add-paste').addEventListener('click', () => {
@@ -990,7 +977,7 @@ async function boot() {
     e.target.value = '';
     if (files.length) {
       closeSheets();
-      toast(`正在解析 ${files.length} 个文件…`);
+      toast(`姝ｅ湪瑙ｆ瀽 ${files.length} 涓枃浠垛€);
       await importFiles(files);
     }
   });
@@ -999,13 +986,12 @@ async function boot() {
     openSheet('sheet-settings');
   });
 
-  /* 检查更新：把 Service Worker 和缓存全清掉再重载。
-     手机上"改了代码却没生效"基本都是缓存，给用户一个自己救的按钮。 */
+  /* 妫€鏌ユ洿鏂帮細鎶?Service Worker 鍜岀紦瀛樺叏娓呮帀鍐嶉噸杞姐€?     鎵嬫満涓?鏀逛簡浠ｇ爜鍗存病鐢熸晥"鍩烘湰閮芥槸缂撳瓨锛岀粰鐢ㄦ埛涓€涓嚜宸辨晳鐨勬寜閽€?*/
   const upd = $('#force-update');
   if (upd) {
-    upd.textContent = '检查更新 · ' + BUILD;
+    upd.textContent = '妫€鏌ユ洿鏂?路 ' + BUILD;
     upd.addEventListener('click', async () => {
-      upd.textContent = '正在清理…';
+      upd.textContent = '姝ｅ湪娓呯悊鈥?;
       try {
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1015,13 +1001,12 @@ async function boot() {
           const keys = await caches.keys();
           await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
         }
-      } catch { /* 清不干净也继续刷新 */ }
+      } catch { /* 娓呬笉骞插噣涔熺户缁埛鏂?*/ }
       location.replace(location.pathname + '?v=' + Date.now());
     });
   }
 
-  // 设置面板复用于书架：改变后同步到阅读器
-  const s0 = settingsStore.load();
+  // 璁剧疆闈㈡澘澶嶇敤浜庝功鏋讹細鏀瑰彉鍚庡悓姝ュ埌闃呰鍣?  const s0 = settingsStore.load();
   reader.applySettings(s0, false);
 
   const [builtin] = await Promise.all([loadBuiltinIndex()]);
@@ -1029,7 +1014,7 @@ async function boot() {
   state.imported = loadImportedIndex();
   renderShelf();
 
-  // 支持 ?add=<链接> 直接收一篇：booklib/?add=https%3A%2F%2F...
+  // 鏀寔 ?add=<閾炬帴> 鐩存帴鏀朵竴绡囷細booklib/?add=https%3A%2F%2F...
   const qs = new URLSearchParams(location.search);
   const auto = qs.get('add') || qs.get('url');
   if (auto) {
@@ -1037,12 +1022,11 @@ async function boot() {
     setTimeout(() => addFromUrl(auto), 150);
   }
 
-  // 后台预热：把内置书也存一份到 IDB，离线可用
-  warmCache(builtin);
+  // 鍚庡彴棰勭儹锛氭妸鍐呯疆涔︿篃瀛樹竴浠藉埌 IDB锛岀绾垮彲鐢?  warmCache(builtin);
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW 注册失败', e));
+      navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW 娉ㄥ唽澶辫触', e));
     });
   }
   installTip();
@@ -1058,9 +1042,9 @@ function installTip() {
   const bar = document.createElement('div');
   bar.className = 'install-tip';
   const span = document.createElement('span');
-  span.innerHTML = '点 <b>分享</b> → <b>添加到主屏幕</b><br>就能全屏当 App 用，还能离线读';
+  span.innerHTML = '鐐?<b>鍒嗕韩</b> 鈫?<b>娣诲姞鍒颁富灞忓箷</b><br>灏辫兘鍏ㄥ睆褰?App 鐢紝杩樿兘绂荤嚎璇?;
   const btn = document.createElement('button');
-  btn.textContent = '知道了';
+  btn.textContent = '鐭ラ亾浜?;
   bar.appendChild(span);
   bar.appendChild(btn);
   document.body.appendChild(bar);
@@ -1074,17 +1058,15 @@ function installTip() {
 
 async function warmCache(books) {
   if (!navigator.onLine) return;
-  // 启动时先别抢带宽：延后 12 秒再预热，用户已经在读了就彻底放弃
-  await new Promise((r) => setTimeout(r, 12000));
+  // 鍚姩鏃跺厛鍒姠甯﹀锛氬欢鍚?12 绉掑啀棰勭儹锛岀敤鎴峰凡缁忓湪璇讳簡灏卞交搴曟斁寮?  await new Promise((r) => setTimeout(r, 12000));
   for (const b of books) {
     if (activeView || loadingBook) return;
-    // 只预热短书（诗集/经典），长篇小说第一次打开时再加载
+    // 鍙鐑煭涔︼紙璇楅泦/缁忓吀锛夛紝闀跨瘒灏忚绗竴娆℃墦寮€鏃跺啀鍔犺浇
     if ((b.chars || 0) > 300000) continue;
-    if (await db.getBook(b.id).catch(() => null)) continue;   // 已经有本地副本
-    try {
+    if (await db.getBook(b.id).catch(() => null)) continue;   // 宸茬粡鏈夋湰鍦板壇鏈?    try {
       const book = await fetchJsonStream('data/books/' + b.id + '.json', null);
       await db.putBook(book).catch(() => {});
-    } catch { /* 离线或超时就跳过 */ }
+    } catch { /* 绂荤嚎鎴栬秴鏃跺氨璺宠繃 */ }
     await new Promise((r) => setTimeout(r, 900));
   }
 }

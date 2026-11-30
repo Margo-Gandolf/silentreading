@@ -1,4 +1,6 @@
-/* EPUB 解析：手写 ZIP 读取 + DecompressionStream 解压，不依赖任何外部库 */
+/* EPUB 解析：手写 ZIP 读取 + deflate 解压，不依赖任何外部库 */
+
+import { inflateRawJS } from './inflate.js';
 
 const SIG_EOCD = 0x06054b50;
 const SIG_CD = 0x02014b50;
@@ -12,11 +14,18 @@ function findEOCD(dv) {
   return -1;
 }
 
+/* 优先用系统自带的解压（快）；没有或者解不开时，用自带的纯 JS 实现兜底。
+   Safari 16.4 之前没有 DecompressionStream('deflate-raw')，
+   不兜底的话老 iPhone 上 EPUB / CBZ 一个都导不进来。 */
 async function inflateRaw(bytes) {
-  if (typeof DecompressionStream === 'undefined') throw new Error('NO_INFLATE');
-  const ds = new DecompressionStream('deflate-raw');
-  const stream = new Blob([bytes]).stream().pipeThrough(ds);
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  if (typeof DecompressionStream !== 'undefined') {
+    try {
+      const ds = new DecompressionStream('deflate-raw');
+      const stream = new Blob([bytes]).stream().pipeThrough(ds);
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch { /* 落到下面的纯 JS 实现 */ }
+  }
+  return inflateRawJS(bytes);
 }
 
 export class Zip {

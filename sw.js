@@ -1,5 +1,5 @@
-/* 墨读 · 离线缓存 */
-const VERSION = 'modu-v6';
+﻿/* 澧ㄨ 路 绂荤嚎缂撳瓨 */
+const VERSION = 'modu-v7';
 const SHELL = [
   './',
   'index.html',
@@ -9,6 +9,7 @@ const SHELL = [
   'js/reader.js',
   'js/comic.js',
   'js/cbz.js',
+  'js/inflate.js',
   'js/store.js',
   'js/epub.js',
   'data/library.json',
@@ -39,7 +40,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 导航请求：先走网络，断网才回落到缓存的壳
+  // 瀵艰埅璇锋眰锛氬厛璧扮綉缁滐紝鏂綉鎵嶅洖钀藉埌缂撳瓨鐨勫３
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).catch(() => caches.match('index.html').then((r) => r || caches.match('./')))
@@ -47,8 +48,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* 代码和样式走「网络优先」：改了就能立刻生效。
-     之前是缓存优先，改完手机上一直跑旧版本，排查问题时会被误导。 */
+  /* 浠ｇ爜鍜屾牱寮忚蛋銆岀綉缁滀紭鍏堛€嶏細鏀逛簡灏辫兘绔嬪埢鐢熸晥銆?     涔嬪墠鏄紦瀛樹紭鍏堬紝鏀瑰畬鎵嬫満涓婁竴鐩磋窇鏃х増鏈紝鎺掓煡闂鏃朵細琚瀵笺€?*/
   const isShell = /\.(?:js|css|html|webmanifest)$/i.test(url.pathname);
   if (isShell) {
     e.respondWith(
@@ -65,8 +65,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // 书正文 / 图标：缓存优先，省流量、离线可读
-  e.respondWith(
+  // 涔︽鏂?/ 鍥炬爣锛氱紦瀛樹紭鍏堬紝鐪佹祦閲忋€佺绾垮彲璇?  e.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
