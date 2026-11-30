@@ -1,13 +1,13 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<title>澧ㄨ 路 涔﹀簱</title>
+<title>墨读 · 书库</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="澧ㄨ" />
+<meta name="apple-mobile-web-app-title" content="墨读" />
 <meta name="theme-color" content="#f6f2e9" />
 <meta name="format-detection" content="telephone=no" />
 <link rel="manifest" href="manifest.webmanifest" />
@@ -17,19 +17,19 @@
 </head>
 <body>
 
-<!-- ========== 涔︽灦 ========== -->
+<!-- ========== 书架 ========== -->
 <div id="shelf" class="screen shelf">
   <header class="shelf-head">
     <div class="row">
       <div>
-        <h1>涔﹀簱</h1>
-        <p class="sub" id="shelf-sub">姝ｅ湪鏁寸悊涔︽灦鈥?/p>
+        <h1>书库</h1>
+        <p class="sub" id="shelf-sub">正在整理书架…</p>
       </div>
       <div class="head-actions">
-        <button class="icon-btn" id="btn-import" aria-label="瀵煎叆">
+        <button class="icon-btn" id="btn-import" aria-label="导入">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
-        <button class="icon-btn" id="btn-shelf-settings" aria-label="璁剧疆">
+        <button class="icon-btn" id="btn-shelf-settings" aria-label="设置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.09a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg>
         </button>
       </div>
@@ -38,7 +38,7 @@
   <main class="grid" id="grid"></main>
 </div>
 
-<!-- ========== 闃呰鍣?========== -->
+<!-- ========== 阅读器 ========== -->
 <div id="reader" class="screen reader" data-theme="light">
   <div class="rd-viewport" id="rd-viewport">
     <div class="rd-frame">
@@ -51,89 +51,89 @@
   <div class="rd-hit r" id="hit-r"></div>
 
   <header class="rd-top">
-    <button class="rd-btn" id="rd-back" aria-label="杩斿洖">
+    <button class="rd-btn" id="rd-back" aria-label="返回">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
-    <div class="title" id="rd-title">鈥?/div>
-    <button class="rd-btn" id="rd-mark" aria-label="涔︾">
+    <div class="title" id="rd-title">—</div>
+    <button class="rd-btn" id="rd-mark" aria-label="书签">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v17l-6-4-6 4z"/></svg>
     </button>
   </header>
 
   <footer class="rd-bottom">
-    <button class="rd-btn txt" id="rd-toc">鐩綍</button>
+    <button class="rd-btn txt" id="rd-toc">目录</button>
     <button class="rd-btn txt" id="rd-aa">Aa</button>
-    <button class="rd-btn txt" id="rd-marks">涔︾</button>
+    <button class="rd-btn txt" id="rd-marks">书签</button>
   </footer>
 
   <div class="rd-mini" id="rd-mini"></div>
   <div class="rd-bar"><i id="rd-bar"></i></div>
-  <div class="loading" id="rd-loading"><div class="spin"></div>鎵撳紑涓?/div>
+  <div class="loading" id="rd-loading"><div class="spin"></div>打开中</div>
 </div>
 
-<!-- ========== 娴眰 ========== -->
+<!-- ========== 浮层 ========== -->
 <div class="opening" id="opening">
   <div class="op-t" id="op-title"></div>
   <div class="op-bar"><i id="op-bar"></i></div>
-  <div class="op-s" id="op-sub">姝ｅ湪鍔犺浇姝ｆ枃鈥?/div>
+  <div class="op-s" id="op-sub">正在加载正文…</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
 
 <div class="sheet flush" id="sheet-toc">
   <div class="grab"></div>
-  <h3>鐩綍 <span id="toc-count"></span></h3>
+  <h3>目录 <span id="toc-count"></span></h3>
   <div class="body"><ul class="toc-list" id="toc-list"></ul></div>
 </div>
 
 <div class="sheet" id="sheet-settings">
   <div class="grab"></div>
-  <h3>闃呰璁剧疆</h3>
+  <h3>阅读设置</h3>
   <div class="body">
     <div class="set-row">
-      <span class="lbl">涓婚</span>
+      <span class="lbl">主题</span>
       <div class="themes" id="themes">
-        <button data-v="light" style="background:#fbf9f4;color:#3a332a" aria-pressed="true">绾哥櫧</button>
-        <button data-v="sepia" style="background:#efe2c8;color:#5b472c">缇婄毊</button>
-        <button data-v="green" style="background:#dfe8d7;color:#31402a">鎶ょ溂</button>
-        <button data-v="dark" style="background:#1b1c1f;color:#c9c8c3">澶滈棿</button>
+        <button data-v="light" style="background:#fbf9f4;color:#3a332a" aria-pressed="true">纸白</button>
+        <button data-v="sepia" style="background:#efe2c8;color:#5b472c">羊皮</button>
+        <button data-v="green" style="background:#dfe8d7;color:#31402a">护眼</button>
+        <button data-v="dark" style="background:#1b1c1f;color:#c9c8c3">夜间</button>
       </div>
     </div>
     <div class="set-row">
-      <span class="lbl">瀛楀彿</span>
+      <span class="lbl">字号</span>
       <div class="stepper" id="fs">
-        <button data-d="-1" aria-label="鍑忓皬">A鈭?/button>
+        <button data-d="-1" aria-label="减小">A−</button>
         <span class="val" id="fs-val">19</span>
-        <button data-d="1" aria-label="澧炲ぇ">A+</button>
+        <button data-d="1" aria-label="增大">A+</button>
       </div>
     </div>
     <div class="set-row">
-      <span class="lbl">瀛椾綋</span>
+      <span class="lbl">字体</span>
       <div class="seg" id="fonts">
-        <button data-v="system" aria-pressed="true">榛戜綋</button>
-        <button data-v="song">瀹嬩綋</button>
-        <button data-v="kai">妤蜂綋</button>
+        <button data-v="system" aria-pressed="true">黑体</button>
+        <button data-v="song">宋体</button>
+        <button data-v="kai">楷体</button>
       </div>
     </div>
     <div class="set-row">
-      <span class="lbl">琛岃窛</span>
+      <span class="lbl">行距</span>
       <div class="seg" id="lh">
-        <button data-v="1.65">绱у噾</button>
-        <button data-v="1.85" aria-pressed="true">鏍囧噯</button>
-        <button data-v="2.1">瀹芥澗</button>
+        <button data-v="1.65">紧凑</button>
+        <button data-v="1.85" aria-pressed="true">标准</button>
+        <button data-v="2.1">宽松</button>
       </div>
     </div>
     <div class="set-row">
-      <span class="lbl">缈婚〉</span>
+      <span class="lbl">翻页</span>
       <div class="seg" id="anim">
-        <button data-v="slide" aria-pressed="true">婊戝姩</button>
-        <button data-v="none">鏃犲姩鐢?/button>
+        <button data-v="slide" aria-pressed="true">滑动</button>
+        <button data-v="none">无动画</button>
       </div>
     </div>
     <div class="set-row">
-      <span class="lbl">鐗堟湰</span>
+      <span class="lbl">版本</span>
       <div class="seg">
-        <button id="force-update">妫€鏌ユ洿鏂?/button>
+        <button id="force-update">检查更新</button>
       </div>
     </div>
   </div>
@@ -141,56 +141,56 @@
 
 <div class="sheet" id="sheet-marks">
   <div class="grab"></div>
-  <h3>涔︾ <span id="marks-count"></span></h3>
+  <h3>书签 <span id="marks-count"></span></h3>
   <div class="body"><ul class="marks" id="marks-list"></ul></div>
 </div>
 
 <div class="sheet" id="sheet-jump">
   <div class="grab"></div>
-  <h3>璺冲埌鏌愰〉 <span id="jump-total"></span></h3>
+  <h3>跳到某页 <span id="jump-total"></span></h3>
   <div class="body">
     <input class="field" id="jump-num" type="number" min="1" inputmode="numeric" />
-    <button class="primary-btn" id="jump-go">璺宠浆</button>
+    <button class="primary-btn" id="jump-go">跳转</button>
   </div>
 </div>
 
 <div class="sheet" id="sheet-actions">
   <div class="grab"></div>
-  <h3 id="act-title">鎿嶄綔</h3>
+  <h3 id="act-title">操作</h3>
   <div class="body"><ul class="action-list" id="act-list"></ul></div>
 </div>
 
 <div class="sheet" id="sheet-add">
   <div class="grab"></div>
-  <h3>娣诲姞鍒颁功鏋?/h3>
+  <h3>添加到书架</h3>
   <div class="body">
     <ul class="action-list" id="add-list">
-      <li><button id="add-file">瀵煎叆鏂囦欢<span class="sub">txt / epub / cbz / 鍥剧墖</span></button></li>
-      <li><button id="add-web">娣诲姞缃戦〉<span class="sub">鎶撳彇姝ｆ枃</span></button></li>
-      <li><button id="add-paste">绮樿创姝ｆ枃<span class="sub">鎵嬪姩</span></button></li>
+      <li><button id="add-file">导入文件<span class="sub">txt / epub / cbz / 图片</span></button></li>
+      <li><button id="add-web">添加网页<span class="sub">抓取正文</span></button></li>
+      <li><button id="add-paste">粘贴正文<span class="sub">手动</span></button></li>
     </ul>
   </div>
 </div>
 
 <div class="sheet" id="sheet-web">
   <div class="grab"></div>
-  <h3>娣诲姞缃戦〉</h3>
+  <h3>添加网页</h3>
   <div class="body">
     <input class="field" id="web-url" type="url" inputmode="url" autocomplete="off"
            autocapitalize="off" autocorrect="off" spellcheck="false"
-           placeholder="https://鈥?绮樿创鏂囩珷閾炬帴" />
-    <p class="hint" id="web-hint">鎶婃枃绔犻摼鎺ョ矘杩涙潵锛屾鏂囦細鎶撲笅鏉ュ瓨杩涗功鏋讹紝涔嬪悗绂荤嚎涔熻兘璇汇€?/p>
-    <button class="primary-btn" id="web-go">鎶撳彇骞朵繚瀛?/button>
+           placeholder="https://… 粘贴文章链接" />
+    <p class="hint" id="web-hint">把文章链接粘进来，正文会抓下来存进书架，之后离线也能读。</p>
+    <button class="primary-btn" id="web-go">抓取并保存</button>
   </div>
 </div>
 
 <div class="sheet" id="sheet-paste">
   <div class="grab"></div>
-  <h3>绮樿创姝ｆ枃</h3>
+  <h3>粘贴正文</h3>
   <div class="body">
-    <input class="field" id="paste-title" placeholder="鏍囬锛堝彲鐣欑┖锛? />
-    <textarea class="field area" id="paste-text" placeholder="鎶婃枃绔犳鏂囩矘璐村埌杩欓噷鈥?></textarea>
-    <button class="primary-btn" id="paste-go">淇濆瓨鍒颁功鏋?/button>
+    <input class="field" id="paste-title" placeholder="标题（可留空）" />
+    <textarea class="field area" id="paste-text" placeholder="把文章正文粘贴到这里…"></textarea>
+    <button class="primary-btn" id="paste-go">保存到书架</button>
   </div>
 </div>
 
