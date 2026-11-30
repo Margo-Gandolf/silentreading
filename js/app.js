@@ -43,7 +43,7 @@ function closeSheets() {
 }
 
 /* 构建标记：界面上要能看见，否则永远不知道手机上跑的是哪一版 */
-const BUILD = 'b10';
+const BUILD = 'b11';
 
 /* 没被接住的错误 → 屏幕上一条可见的红条。
    "点了没反应"这种故障最容易误判，让它自己说出原因。 */
@@ -349,6 +349,20 @@ function makeLazyBook(idx) {
   };
 }
 
+/* 关闭阅读器：统一入口，顺带把浏览器历史里那条记录弹掉 */
+let historyPushed = false;
+
+function closeView() {
+  if (!activeView) return;
+  const v = activeView;
+  activeView = null;                       // 先置空，避免 popstate 再触发一次
+  v.close();
+  if (historyPushed) {
+    historyPushed = false;
+    try { history.back(); } catch { /* 忽略 */ }
+  }
+}
+
 async function openBook(meta) {
   if (loadingBook && Date.now() - busyAt < BUSY_TIMEOUT) return;
   loadingBook = true;
@@ -412,6 +426,16 @@ async function openBook(meta) {
     setOpening(100, '正在排版…');
     hideOpening();
     await activeView.open(book);
+
+    /* 手机上"回不去"的根源是找不到返回：工具栏默认是隐藏的。
+       1) 先顶上工具栏 1.8 秒，让「返回」被看见
+       2) 再往浏览器历史里压一条，这样 iOS 的边缘返回手势也能退出阅读 */
+    activeView.setChrome(true);
+    setTimeout(() => { if (activeView) activeView.setChrome(false); }, 1800);
+
+    if (!historyPushed) {
+      try { history.pushState({ modu: 'reader' }, ''); historyPushed = true; } catch { /* 忽略 */ }
+    }
   } catch (e) {
     console.error('打开失败', e);
     toast('打开失败：' + (e.message || e));
@@ -986,18 +1010,27 @@ async function boot() {
   /* 顶栏 / 底栏统一分发：文本和漫画两个阅读器共用同一套外壳，
      谁在打开状态就把按钮交给谁，避免两边抢同一批事件 */
   const dispatch = (fn) => () => { if (activeView) fn(activeView); };
-  $('#rd-back').addEventListener('click', dispatch((v) => v.close()));
+  $('#rd-back').addEventListener('click', () => closeView());
   $('#rd-toc').addEventListener('click', dispatch((v) => v.showToc()));
   $('#rd-aa').addEventListener('click', dispatch((v) => v.showSettings()));
   $('#rd-marks').addEventListener('click', dispatch((v) => v.showMarks()));
   $('#rd-mark').addEventListener('click', dispatch((v) => v.toggleMark()));
+
+  /* iOS 的"从边缘往右滑"会触发浏览器的后退；接住它，退出阅读器而不是关掉页面 */
+  window.addEventListener('popstate', () => {
+    if (!activeView) { historyPushed = false; return; }
+    const v = activeView;
+    activeView = null;
+    historyPushed = false;
+    v.close();
+  });
 
   document.addEventListener('keydown', (e) => {
     if (!activeView || !$('#reader').classList.contains('open')) return;
     const sheetOpen = document.querySelector('.sheet.on');
     if (e.key === 'Escape') {
       if (sheetOpen) closeSheets();
-      else activeView.close();
+      else closeView();
       return;
     }
     if (sheetOpen) return;
