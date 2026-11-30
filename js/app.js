@@ -43,7 +43,7 @@ function closeSheets() {
 }
 
 /* 构建标记：界面上要能看见，否则永远不知道手机上跑的是哪一版 */
-const BUILD = 'b8';
+const BUILD = 'b9';
 
 /* 没被接住的错误 → 屏幕上一条可见的红条。
    "点了没反应"这种故障最容易误判，让它自己说出原因。 */
@@ -684,6 +684,33 @@ async function importImageSet(files) {
 }
 
 /* ---------------- 导入 ---------------- */
+/* 把 EPUB 解析结果写成一本书（zip 兜底路径也会用到） */
+async function importEpub(file, buf) {
+  const parsed = await parseEpub(buf);
+  const title = parsed.title && parsed.title !== '未命名'
+    ? parsed.title : file.name.replace(/\.(epub|zip)$/i, '');
+  const chapters = parsed.chapters;
+  const now = Date.now();
+  const id = 'u_' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+  const chars = chapters.reduce((a, c) => a + c.p.join('').length, 0);
+  const rec = {
+    id,
+    title: title || '未命名',
+    author: parsed.author || '本地文件',
+    kind: '导入',
+    intro: '本地导入的 EPUB',
+    cover: pickCover(title || id),
+    chapters: chapters.length,
+    chars,
+    imported: true,
+    addedAt: now,
+  };
+  await db.putBook({ ...rec, chapters });
+  state.imported.unshift(rec);
+  saveImportedIndex(state.imported);
+  return rec;
+}
+
 async function importFiles(files) {
   if (!files || !files.length) return;
   let ok = 0;
@@ -711,9 +738,21 @@ async function importFiles(files) {
 
       if (fmt === 'zip') {
         const buf = await file.arrayBuffer();
-        await importCbz(file, buf);
-        ok++;
-        continue;
+        try {
+          await importCbz(file, buf);
+          ok++;
+          continue;
+        } catch (cbzErr) {
+          // 有些 EPUB 的第一个条目不是 mimetype，会被格式嗅探判成漫画包。
+          // 这里再按 EPUB 试一次，别让一本正常电子书被当漫画拒掉。
+          try {
+            await importEpub(file, buf);
+            ok++;
+            continue;
+          } catch {
+            throw cbzErr;
+          }
+        }
       }
 
       if (fmt !== 'epub' && fmt !== 'text') {
@@ -724,16 +763,9 @@ async function importFiles(files) {
       let book;
 
       if (fmt === 'epub') {
-        const parsed = await parseEpub(buf);
-        const title = parsed.title && parsed.title !== '未命名'
-          ? parsed.title : file.name.replace(/\.epub$/i, '');
-        book = {
-          title,
-          author: parsed.author || '',
-          kind: '导入',
-          intro: '本地导入的 EPUB',
-          chapters: parsed.chapters,
-        };
+        await importEpub(file, buf);
+        ok++;
+        continue;
       } else {
         const text = decodeText(buf);
         const base = file.name.replace(/\.(txt|md|text)$/i, '');
@@ -770,7 +802,11 @@ async function importFiles(files) {
       ok++;
     } catch (e) {
       console.error('导入失败', file.name, e);
-      fails.push(`${file.name}：${e.message || '解析失败'}`);
+      // 把判定结果也带上：不然"导入失败"四个字排查不了任何东西
+      const kb = Math.max(1, Math.round((file.size || 0) / 1024));
+      const kind = kinds[fi] || '?';
+      const msg = e && e.message ? e.message : String(e || '解析失败');
+      fails.push(`${file.name}（${kind} ${kb}KB）：${msg}`);
     }
   }
 
