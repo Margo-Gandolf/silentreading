@@ -43,7 +43,7 @@ function closeSheets() {
 }
 
 /* 构建标记：界面上要能看见，否则永远不知道手机上跑的是哪一版 */
-const BUILD = 'b9';
+const BUILD = 'b10';
 
 /* 没被接住的错误 → 屏幕上一条可见的红条。
    "点了没反应"这种故障最容易误判，让它自己说出原因。 */
@@ -401,7 +401,9 @@ async function openBook(meta) {
       meta._full = book;
     }
 
-    if (!book || !Array.isArray(book.chapters)) throw new Error('这本书的正文结构不对');
+    // 漫画书没有 chapters（按页存），只有文字书才要求正文结构完整
+    if (!book) throw new Error('这本书打不开');
+    if (book.type !== 'img' && !Array.isArray(book.chapters)) throw new Error('这本书的正文结构不对');
 
     activeView = book.type === 'img' ? comic : reader;
     if (book.type === 'img') book.pages = book.pages || meta.pages || 0;
@@ -689,6 +691,18 @@ async function importEpub(file, buf) {
   const parsed = await parseEpub(buf);
   const title = parsed.title && parsed.title !== '未命名'
     ? parsed.title : file.name.replace(/\.(epub|zip)$/i, '');
+
+  /* 图片版 EPUB：没有文字，每页是图 —— 按漫画导入 */
+  if (parsed.images && parsed.images.total) {
+    const list = parsed.images;
+    await writeComic(title || '未命名', list.total, (i) => list.read(list.names[i]), {
+      author: parsed.author || '本地文件',
+      kind: '漫画',
+      source: '图片版 EPUB',
+    });
+    return null;
+  }
+
   const chapters = parsed.chapters;
   const now = Date.now();
   const id = 'u_' + now.toString(36) + Math.random().toString(36).slice(2, 6);

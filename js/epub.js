@@ -244,6 +244,41 @@ export async function parseEpub(arrayBuffer) {
     }
   }
 
-  if (!merged.length) throw new Error('EPUB 里没有提取到正文');
+  if (!merged.length) {
+    /* 抽不到文字的情况很常见：图片版 EPUB（扫描书 / 漫画 / 画册）每一"章"就是一页图，
+       没有文字可抽。这不是坏文件，应该按图片书导入，而不是报错。 */
+    const IMG_RE = /\.(jpe?g|png|gif|webp|avif|bmp)$/i;
+    const names = zip.names()
+      .filter((n) => IMG_RE.test(n) && !/^__MACOSX\//i.test(n) && !/(^|\/)\._/.test(n));
+    names.sort((a, b) => String(a).localeCompare(String(b), 'zh-Hans-CN', { numeric: true, sensitivity: 'base' }));
+
+    if (names.length >= 3) {
+      const MIME = {
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+        webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp',
+      };
+      return {
+        title: title || '未命名',
+        author,
+        chapters: [],
+        images: {
+          total: names.length,
+          names,
+          read: async (name) => {
+            const bytes = await zip.read(name);
+            if (!bytes || !bytes.length) return null;
+            const ext = (name.split('.').pop() || '').toLowerCase();
+            return new Blob([bytes], { type: MIME[ext] || 'application/octet-stream' });
+          },
+        },
+      };
+    }
+
+    if (zip.has('META-INF/encryption.xml')) {
+      throw new Error('这本 EPUB 带加密（DRM），浏览器里解不开，请用 Calibre 去 DRM 后再导');
+    }
+    throw new Error(`EPUB 里没有正文也没有图片（0 章，图片 ${names.length} 张），这个文件可能不完整`);
+  }
+
   return { title: title || '未命名', author, chapters: merged };
 }
