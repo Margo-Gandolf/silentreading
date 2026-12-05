@@ -1,5 +1,5 @@
 /* 墨读 · 离线缓存 */
-const VERSION = 'modu-v11';
+const VERSION = 'modu-v12';
 const SHELL = [
   './',
   'index.html',
