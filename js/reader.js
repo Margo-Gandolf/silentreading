@@ -418,8 +418,11 @@ export class Reader {
 
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
+      // 状态栏颜色要跟阅读底色一致，否则切主题后顶部会出现一条突兀的色带
       meta.setAttribute('content', {
-        light: '#fbf9f4', sepia: '#efe2c8', green: '#dfe8d7', dark: '#131416',
+        light: '#fbf9f4', xuan: '#f6efe1', sepia: '#efe2c8', news: '#eeece3',
+        green: '#dfe8d7', mist: '#e9edf0', dark: '#131416', indigo: '#141a26',
+        mocha: '#241d19', oled: '#000000',
       }[next.theme] || '#f6f2e9');
     }
     if (relayout && this.book) {

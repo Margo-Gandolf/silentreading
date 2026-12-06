@@ -212,6 +212,14 @@ button { background: none; border: 0; cursor: pointer; }
 .reader[data-theme="dark"]  { --rd-bg: #131416; --rd-fg: #c3c2bd; --rd-mut: #6d6c68; }
 .reader[data-theme="green"] { --rd-bg: #dfe8d7; --rd-fg: #253020; --rd-mut: #6b7a63; }
 
+/* 新增：两个暖纸、一个冷灰、三个夜间 */
+.reader[data-theme="xuan"]   { --rd-bg: #f6efe1; --rd-fg: #2b241c; --rd-mut: #8d8069; }
+.reader[data-theme="news"]   { --rd-bg: #eeece3; --rd-fg: #2f2c26; --rd-mut: #86816f; }
+.reader[data-theme="mist"]   { --rd-bg: #e9edf0; --rd-fg: #26303a; --rd-mut: #7c8894; }
+.reader[data-theme="indigo"] { --rd-bg: #141a26; --rd-fg: #c6d0e2; --rd-mut: #6b7891; }
+.reader[data-theme="mocha"]  { --rd-bg: #241d19; --rd-fg: #d6c8b8; --rd-mut: #8a7a69; }
+.reader[data-theme="oled"]   { --rd-bg: #000000; --rd-fg: #b9b9b6; --rd-mut: #666663; }
+
 .rd-viewport { position: absolute; inset: 0; overflow: hidden; }
 .rd-frame {
   position: absolute;
@@ -477,7 +485,11 @@ button { background: none; border: 0; cursor: pointer; }
   min-width: 58px; text-align: center; font-size: 13px;
   font-variant-numeric: tabular-nums; color: var(--ink-2);
 }
-.themes { display: flex; gap: 10px; flex: 1; justify-content: flex-end; max-width: 260px; }
+.themes {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  flex: 1; justify-content: flex-end;
+  max-width: 232px;
+}
 .themes button {
   width: 40px; height: 40px; border-radius: 50%;
   border: 2px solid transparent;
